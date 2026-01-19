@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Platinum Infinity v45.0 - Galaxy Edition</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        /* 1. CSS VARIABLES & THEMES */
+        :root {
+            --primary: #00a3ff;
+            --primary-glow: rgba(0, 163, 255, 0.4);
+            --bg: #050810;
+            --sidebar: #0b1120;
+            --card: rgba(30, 41, 59, 0.5);
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+            --msg-in: #1e293b;
+            --msg-out: linear-gradient(135deg, #0088cc, #00a3ff);
+            --radius: 20px;
+            --font-size: 15px;
+        }
+
+        .light-mode {
+            --bg: #f1f5f9;
+            --sidebar: #ffffff;
+            --card: #e2e8f0;
+            --text: #0f172a;
+            --text-dim: #64748b;
+            --msg-in: #ffffff;
+            --msg-out: #00a3ff;
+        }
+
+        /* 2. GLOBAL STYLES */
+        * { margin: 0; padding: 0; box-sizing: border-box; outline: none; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+            font-size: var(--font-size);
+        }
+
+        /* 3. ANIMATIONS & UI ELEMENTS */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 var(--primary-glow); } 70% { box-shadow: 0 0 0 15px rgba(0, 163, 255, 0); } 100% { box-shadow: 0 0 0 0 rgba(0, 163, 255, 0); } }
+
+        .glass { backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); }
+        .avatar { width: 50px; height: 50px; border-radius: 50%; border: 2px solid var(--primary); object-fit: cover; transition: 0.3s; }
+        .avatar:hover { transform: scale(1.1) rotate(5deg); }
+
+        /* 4. SIDEBAR */
+        .sidebar { width: 400px; background: var(--sidebar); border-right: 1px solid rgba(255,255,255,0.05); display: flex; flex-direction: column; z-index: 10; }
+        .sidebar-header { padding: 25px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        
+        .nav-tabs { display: flex; gap: 10px; overflow-x: auto; padding: 15px 0; scrollbar-width: none; }
+        .tab-btn { padding: 8px 15px; border-radius: 20px; border: none; background: transparent; color: var(--text-dim); cursor: pointer; white-space: nowrap; font-weight: 600; }
+        .tab-btn.active { background: var(--primary); color: white; box-shadow: 0 4px 15px var(--primary-glow); }
+
+        .chat-list { flex: 1; overflow-y: auto; }
+        .chat-card { padding: 15px 20px; display: flex; gap: 15px; cursor: pointer; transition: 0.2s; position: relative; }
+        .chat-card:hover { background: rgba(255,255,255,0.03); }
+        .chat-card.active { background: rgba(0, 163, 255, 0.1); border-left: 4px solid var(--primary); }
+
+        /* 5. MAIN CHAT */
+        .main-chat { flex: 1; display: flex; flex-direction: column; position: relative; background: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); background-blend-mode: overlay; background-color: var(--bg); }
+        .chat-header { height: 80px; padding: 0 30px; display: flex; align-items: center; justify-content: space-between; background: rgba(11, 17, 32, 0.8); border-bottom: 1px solid rgba(255,255,255,0.05); }
+        
+        .wall { flex: 1; overflow-y: auto; padding: 30px 10%; display: flex; flex-direction: column; gap: 12px; }
+        .bubble { max-width: 65%; padding: 12px 18px; border-radius: 20px; position: relative; animation: fadeIn 0.3s ease; line-height: 1.5; }
+        .bubble.in { align-self: flex-start; background: var(--msg-in); border-bottom-left-radius: 4px; }
+        .bubble.out { align-self: flex-end; background: var(--msg-out); color: white; border-bottom-right-radius: 4px; }
+        .msg-time { font-size: 10px; opacity: 0.5; margin-top: 5px; text-align: right; }
+
+        .footer { padding: 20px 30px; background: var(--sidebar); display: flex; align-items: center; gap: 15px; }
+        .input-area { flex: 1; background: var(--bg); border-radius: 30px; padding: 12px 25px; border: 1px solid rgba(255,255,255,0.1); }
+        .input-area input { width: 100%; background: transparent; border: none; color: white; font-size: 16px; }
+
+        /* 6. MODALS & OVERLAYS */
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-content { background: var(--sidebar); width: 450px; padding: 35px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.1); }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; color: var(--text-dim); }
+        .form-group input, .form-group select { width: 100%; padding: 12px; border-radius: 12px; background: var(--bg); border: 1px solid #334155; color: white; }
+
+        .btn-p { background: var(--primary); color: white; border: none; padding: 12px 25px; border-radius: 12px; cursor: pointer; font-weight: 700; transition: 0.3s; width: 100%; }
+        .btn-p:hover { transform: translateY(-2px); box-shadow: 0 5px 20px var(--primary-glow); }
+
+        #loader { position: fixed; inset: 0; background: #050810; z-index: 5000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .logo-spin { width: 80px; height: 80px; border: 4px solid var(--primary-glow); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s infinite linear; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* Lock Screen */
+        #lockScreen { position: fixed; inset: 0; background: #020617; z-index: 4000; display: none; flex-direction: column; align-items: center; justify-content: center; }
+        .pin-dot { width: 15px; height: 15px; border: 2px solid var(--primary); border-radius: 50%; margin: 0 8px; transition: 0.3s; }
+        .pin-dot.fill { background: var(--primary); box-shadow: 0 0 15px var(--primary); }
+    </style>
+</head>
+<body>
+
+    <div id="loader">
+        <div class="logo-spin"></div>
+        <h1 style="margin-top: 20px; letter-spacing: 5px; font-weight: 900;">PLATINUM OMEGA</h1>
+        <p id="loadStatus" style="color: var(--primary); margin-top: 10px;">Cloud tizimiga ulanmoqda...</p>
+    </div>
+
+    <div id="lockScreen">
+        <h2 style="margin-bottom: 30px;">Xavfsiz Kirish</h2>
+        <div style="display:flex;">
+            <div class="pin-dot" id="dot1"></div>
+            <div class="pin-dot" id="dot2"></div>
+            <div class="pin-dot" id="dot3"></div>
+            <div class="pin-dot" id="dot4"></div>
+        </div>
+        <p style="margin-top: 25px; color: var(--text-dim);">PIN: <span style="color:var(--primary)">1234</span></p>
+    </div>
+
+    <aside class="sidebar glass">
+        <div class="sidebar-header">
+            <div style="display:flex; align-items:center; gap:15px; margin-bottom:20px;">
+                <img src="https://i.pravatar.cc/150?u=farxod" class="avatar" onclick="openProfile()">
+                <div style="flex:1">
+                    <h3>Farxod</h3>
+                    <small style="color:var(--primary)">Premium Owner 💎</small>
+                </div>
+                <div style="cursor:pointer; font-size:20px;" onclick="openSettings()">⚙️</div>
+            </div>
+            
+            <div class="input-area" style="margin-bottom: 10px; padding: 8px 15px;">
+                <input type="text" placeholder="🔍 Kontakt qidirish..." onkeyup="searchChat(this.value)">
+            </div>
+
+            <nav class="nav-tabs">
+                <button class="tab-btn active" onclick="filterTab('all')">Barchasi</button>
+                <button class="tab-btn" onclick="filterTab('personal')">Shaxsiy</button>
+                <button class="tab-btn" onclick="filterTab('bots')">Botlar</button>
+                <button class="tab-btn" onclick="filterTab('channels')">Kanallar</button>
+            </nav>
+
+            <button class="btn-p" style="margin-top:10px; animation: pulse 2s infinite;" onclick="openModal('contactModal')">➕ YANGI KONTAKT QO'SHISH</button>
+        </div>
+
+        <div class="chat-list" id="chatList">
+            </div>
+    </aside>
+
+    <main class="main-chat">
+        <header class="chat-header glass">
+            <div style="display:flex; align-items:center; gap:15px;">
+                <img src="" id="hAv" class="avatar" style="width:45px; height:45px; display:none;">
+                <div>
+                    <h4 id="hName">Suhbatni tanlang</h4>
+                    <p id="hStatus" style="font-size:12px; color:var(--text-dim)"></p>
+                </div>
+            </div>
+            <div style="display:flex; gap:25px; font-size:22px; cursor:pointer;">
+                <span>📞</span>
+                <span>📹</span>
+                <span>⋮</span>
+            </div>
+        </header>
+
+        <div class="wall" id="chatWall">
+            <div style="margin:auto; text-align:center; opacity:0.4;">
+                <img src="https://cdn-icons-png.flaticon.com/512/120/120531.png" style="width:120px; filter:invert(1);">
+                <h3>Supabase Cloud v45.0</h3>
+                <p>Xabarlar real-vaqtda saqlanadi</p>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <span style="font-size:25px; cursor:pointer;">😊</span>
+            <div class="input-area">
+                <input type="text" id="msgInput" placeholder="Xabar yozing..." onkeypress="if(event.key==='Enter') sendMessage()">
+            </div>
+            <button class="btn-p" style="width:60px;" onclick="sendMessage()">➤</button>
+        </footer>
+    </main>
+
+    <div class="modal" id="contactModal">
+        <div class="modal-content">
+            <h2 style="margin-bottom:25px;">Yangi Kontakt</h2>
+            <div class="form-group">
+                <label>Ism</label>
+                <input type="text" id="newName" placeholder="Masalan: Jasur Platinum">
+            </div>
+            <div class="form-group">
+                <label>Turi</label>
+                <select id="newType">
+                    <option value="personal">Shaxsiy</option>
+                    <option value="bots">Bot</option>
+                    <option value="channels">Kanal</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Profil rasm URL (ixtiyoriy)</label>
+                <input type="text" id="newAv" placeholder="https://...">
+            </div>
+            <button class="btn-p" onclick="saveContact()">SAQLASH</button>
+            <button class="btn-p" style="background:#333; margin-top:10px;" onclick="closeModal('contactModal')">BEKOR QILISH</button>
+        </div>
+    </div>
+
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <h2>Sozlamalar</h2>
+            <div style="margin:20px 0;">
+                <div class="form-group">
+                    <label>Asosiy rang</label>
+                    <input type="color" value="#00a3ff" onchange="changeTheme(this.value)">
+                </div>
+                <div class="form-group">
+                    <label>Shrift o'lchami</label>
+                    <input type="range" min="12" max="22" value="15" oninput="changeFS(this.value)">
+                </div>
+                <button class="btn-p" style="background:#f44336;" onclick="toggleDark()">TUNGI / KUNDUZGI REJIM</button>
+            </div>
+            <button class="btn-p" onclick="closeModal('settingsModal')">YOPISH</button>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIG ---
+        const SB_URL = "https://rcdvncnmaavffhyadzhs.supabase.co";
+        const SB_KEY = "sb_publishable_MLO-yuqGF_qPWgARcgH_MQ_YSl0TzBO";
+        const _supabase = supabase.createClient(SB_URL, SB_KEY);
+
+        let activeChat = null;
+        let pinCode = "";
+
+        // --- INIT ---
+        window.onload = async () => {
+            const status = document.getElementById('loadStatus');
+            setTimeout(() => status.innerText = "Ma'lumotlar bazasi tekshirilmoqda...", 800);
+            setTimeout(() => status.innerText = "Xavfsizlik tizimi ishga tushmoqda...", 1600);
+            setTimeout(() => {
+                document.getElementById('loader').style.display = 'none';
+                if(!sessionStorage.getItem('auth')) document.getElementById('lockScreen').style.display = 'flex';
+            }, 2500);
+
+            loadChats();
+        };
+
+        // --- SUPABASE ACTIONS ---
+        async function loadChats() {
+            const { data, error } = await _supabase.from('chats').select('*').order('created_at', { ascending: false });
+            if(!error) renderChats(data);
+        }
+
+        async function saveContact() {
+            const name = document.getElementById('newName').value;
+            const type = document.getElementById('newType').value;
+            const avatar = document.getElementById('newAv').value || `https://ui-avatars.com/api/?name=${name}&background=random`;
+
+            if(!name) return;
+
+            await _supabase.from('chats').insert([{ name, type, avatar }]);
+            closeModal('contactModal');
+            loadChats();
+            document.getElementById('newName').value = "";
+        }
+
+        async function loadMessages(chatId) {
+            const { data, error } = await _supabase.from('messages').select('*').eq('chat_id', chatId).order('created_at', { ascending: true });
+            const wall = document.getElementById('chatWall');
+            wall.innerHTML = "";
+            data.forEach(m => {
+                wall.innerHTML += `
+                    <div class="bubble ${m.is_out ? 'out' : 'in'}">
+                        ${m.content}
+                        <div class="msg-time">${new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</div>
+                    </div>
+                `;
+            });
+            wall.scrollTop = wall.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('msgInput');
+            const val = input.value.trim();
+            if(!val || !activeChat) return;
+
+            const { error } = await _supabase.from('messages').insert([{ chat_id: activeChat.id, content: val, is_out: true }]);
+            if(!error) {
+                input.value = "";
+                loadMessages(activeChat.id);
+                
+                // Bot javobi (Wow Effect)
+                setTimeout(async () => {
+                    await _supabase.from('messages').insert([{ chat_id: activeChat.id, content: "Xabar Platinum Cloud'ga saqlandi! ✅", is_out: false }]);
+                    loadMessages(activeChat.id);
+                }, 1500);
+            }
+        }
+
+        // --- UI LOGIC ---
+        function renderChats(chats) {
+            const list = document.getElementById('chatList');
+            list.innerHTML = "";
+            chats.forEach(c => {
+                list.innerHTML += `
+                    <div class="chat-card ${activeChat?.id === c.id ? 'active' : ''}" onclick='selectChat(${JSON.stringify(c)})'>
+                        <img src="${c.avatar}" class="avatar">
+                        <div style="flex:1">
+                            <div style="display:flex; justify-content:space-between;">
+                                <b>${c.name}</b>
+                                <small style="opacity:0.5">Hozir</small>
+                            </div>
+                            <p style="font-size:13px; color:var(--text-dim)">${c.last_message}</p>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function selectChat(chat) {
+            activeChat = chat;
+            document.getElementById('hName').innerText = chat.name;
+            document.getElementById('hAv').src = chat.avatar;
+            document.getElementById('hAv').style.display = 'block';
+            document.getElementById('hStatus').innerText = chat.status;
+            loadMessages(chat.id);
+            loadChats(); // Refresh active state
+        }
+
+        function filterTab(type) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            // Supabase filter query could go here
+        }
+
+        function searchChat(val) {
+            const cards = document.querySelectorAll('.chat-card');
+            cards.forEach(c => {
+                const name = c.querySelector('b').innerText.toLowerCase();
+                c.style.display = name.includes(val.toLowerCase()) ? 'flex' : 'none';
+            });
+        }
+
+        // --- SETTINGS ---
+        function changeTheme(color) {
+            document.documentElement.style.setProperty('--primary', color);
+            document.documentElement.style.setProperty('--primary-glow', color + '66');
+        }
+        function changeFS(size) { document.documentElement.style.setProperty('--font-size', size + 'px'); }
+        function toggleDark() { document.body.classList.toggle('light-mode'); }
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        function openSettings() { openModal('settingsModal'); }
+
+        // --- LOCK LOGIC ---
+        window.addEventListener('keydown', (e) => {
+            if(document.getElementById('lockScreen').style.display === 'flex') {
+                if(e.key >= 0 && e.key <= 9) {
+                    pinCode += e.key;
+                    document.getElementById(`dot${pinCode.length}`).classList.add('fill');
+                    if(pinCode === "1234") {
+                        sessionStorage.setItem('auth', 'true');
+                        document.getElementById('lockScreen').style.display = 'none';
+                    } else if(pinCode.length >= 4) {
+                        pinCode = "";
+                        for(let i=1; i<=4; i++) document.getElementById(`dot${i}`).classList.remove('fill');
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
